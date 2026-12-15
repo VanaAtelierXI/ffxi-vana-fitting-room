@@ -1,0 +1,10 @@
+local-settings.json
+__pycache__/
+*.pyc
+*.spec
+build/
+dist/
+*.log
+.env*
+*.DAT
+*.dat
