@@ -2,6 +2,10 @@
 
 # FFXI Vana Fitting Room v1.0.0
 
+![装備検索とミスラの3D試着画面 / Gear search and 3D outfit preview](docs/fitting-room.png)
+
+© SQUARE ENIX
+
 A Japanese and English offline outfit viewer for the Windows version of FINAL FANTASY XI. Unofficial fan project. No Windower, game login, or running game client is required.
 
 ## Windows x64
