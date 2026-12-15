@@ -1,12 +1,16 @@
 ![Vana Atelier XI](docs/banner.png)
 
-# FFXI Vana Fitting Room v1.2.0
+# FFXI Vana Fitting Room v1.2.1
 
 [Windows x64 版をダウンロード / Download for Windows](https://github.com/VanaAtelierXI/ffxi-vana-fitting-room/releases/latest)
 
 ![試着画面（v1.0.0） / Outfit preview (v1.0.0)](docs/fitting-room.png)
 
 A Japanese and English offline outfit viewer for the Windows version of FINAL FANTASY XI. Unofficial fan project. No Windower, game login, or running game client is required.
+
+v1.2.1 ではウィンドウの位置・サイズ・最大化状態を記憶します。初回は最大化で開きます。
+
+The app now remembers its window position, size and maximized state.
 
 ## Windows x64
 
@@ -34,7 +38,7 @@ Windows 11・Edge・日本語版FFXIで確認しています。EXEは未署名�
 
 ## 旧版のコーデを移す / Transfer saved outfits
 
-1. 試着室をすべて閉じ、v1.2.0 の Browser.cmd を起動します。旧版を使ったブラウザーと同じプロファイルで開いてください。別のブラウザーが開いたら、旧版を使ったブラウザーで http://127.0.0.1:18761/ を開きます。
+1. 試着室をすべて閉じ、v1.2.1 の Browser.cmd を起動します。旧版を使ったブラウザーと同じプロファイルで開いてください。別のブラウザーが開いたら、旧版を使ったブラウザーで http://127.0.0.1:18761/ を開きます。
 2. 「初期設定 → コーデの移行 → 書き出す」で Vana-Outfits.json を保存し、「試着終了」を押します。
 3. FFXIVanaFittingRoom.exe を起動し、「初期設定 → 読み込む」で保存したファイルを選びます。保存枠は合計10件までです。旧版の保存内容は残ります。色解析と装備データの更新は専用ウィンドウでやり直してください。
 
