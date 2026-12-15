@@ -1,13 +1,14 @@
 """Loopback-only host; catalog-allowlisted game DAT reads, never game writes."""
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
+import subprocess, ctypes
 import threading, time, urllib.request, webbrowser, sys, os, json, secrets, hmac
 from urllib.parse import urlsplit, unquote
 
 ROOT = Path(sys.executable if getattr(sys,'frozen',False) else __file__).resolve().parent / 'web'
 HOST, PORT = '127.0.0.1', (18847 if '--test-port' in sys.argv else 18761)
 ORIGIN = f'http://{HOST}:{PORT}'
-VERSION = b'FFXI-FITTING-ROOM-1.0.0'
+VERSION = b'FFXI-FITTING-ROOM-1.2.0'
 TOKEN = secrets.token_urlsafe(32)
 ALLOWED_DATS = frozenset(json.loads((ROOT.parent / 'allowed-dats.json').read_text(encoding='utf-8')))
 MAX_DAT_BYTES = 16 * 1024 * 1024
@@ -42,6 +43,52 @@ def read_game_dat(relative):
         data = stream.read(MAX_DAT_BYTES + 1)
     if len(data) > MAX_DAT_BYTES: raise ValueError('DAT too large')
     return data
+TABLES = ('ROM/0/7.DAT','ROM/118/109.DAT','ROM/0/6.DAT','ROM/118/108.DAT',
+          'ROM/286/72.DAT','ROM/286/73.DAT')
+def game_file(name):
+    if not GAME: raise FileNotFoundError()
+    path = (GAME / name).resolve()
+    if not path.is_relative_to(GAME) or not path.is_file(): raise FileNotFoundError()
+    return path
+
+def signature():
+    result = []
+    for name in (*TABLES, 'FTABLE.DAT', 'VTABLE.DAT'):
+        try:
+            st = game_file(name).stat()
+            result.append(f'{st.st_size}-{st.st_mtime_ns}')
+        except OSError:
+            result.append('-')
+    return ':'.join(result)
+
+def equipment_table(index):
+    # Only expose fixed-size item headers, short names and icon references.
+    count = (6144,6656,5632)[index//2]
+    with game_file(TABLES[index]).open('rb') as stream:
+        raw = stream.read(count * 5120 + 1)
+    if len(raw)!=count * 5120: raise ValueError('Unsupported item table size')
+    return b''.join(raw[i:i+192]+raw[i+653:i+661] for i in range(0,len(raw),5120))
+
+def revisions():
+    # A directory listing is cheaper than 23,000 individual stat calls.
+    folders = {}
+    for name in ALLOWED_DATS:
+        folder, file = name.rsplit('/',1)
+        folders.setdefault(folder,{})[file.lower()] = name
+    out = {}
+    for folder, names in folders.items():
+        directory = (GAME/folder).resolve()
+        if not directory.is_relative_to(GAME): raise ValueError()
+        if not directory.is_dir(): continue
+        with os.scandir(directory) as entries:
+            for entry in entries:
+                name = names.get(entry.name.lower())
+                if name and entry.is_file(follow_symlinks=False):
+                    st = entry.stat(follow_symlinks=False)
+                    out[name] = f'{st.st_size}-{st.st_mtime_ns}'
+    if not out: raise ValueError()
+    return out
+
 def equipment_icons():
     # Fixed item tables only. Send ID, BGRA palette and indexed pixels.
     if not GAME:
@@ -105,12 +152,20 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(200, ('export const token='+json.dumps(TOKEN)+';').encode(), 'text/javascript; charset=utf-8')
         if self.path.startswith('/api/'):
             if not hmac.compare_digest(self.headers.get('X-Fitting-Token', ''), TOKEN): return self.reply(403)
+            if self.path == '/api/revisions' and GAME:
+                try: data = json.dumps(revisions()).encode()
+                except (OSError, ValueError): return self.reply(409)
+                return self.reply(200, data, 'application/json')
+            if self.path in {f'/api/table/{i}' for i in range(len(TABLES))}:
+                try: data = equipment_table(int(self.path[-1]))
+                except (OSError, ValueError): return self.reply(409)
+                return self.reply(200, data, 'application/octet-stream')
             if self.path == '/api/icons':
                 try: icons = equipment_icons()
                 except OSError: return self.reply(404)
                 return self.reply(200, icons, 'application/octet-stream')
             if self.path == '/api/status':
-                return self.reply(200, json.dumps({'available': GAME is not None, 'path': str(GAME) if GAME else None}, ensure_ascii=False).encode('utf-8'), 'application/json; charset=utf-8')
+                return self.reply(200, json.dumps({'signature': signature(), 'available': GAME is not None, 'path': str(GAME) if GAME else None}, ensure_ascii=False).encode('utf-8'), 'application/json; charset=utf-8')
             url = urlsplit(self.path)
             if url.query or url.fragment or not url.path.startswith('/api/dat/'): return self.reply(404)
             relative = unquote(url.path[len('/api/dat/'):])
@@ -130,35 +185,48 @@ class Handler(BaseHTTPRequestHandler):
         self.reply(200, b'stopped')
         threading.Thread(target=self.server.shutdown, daemon=True).start()
 
+def message(text):
+    ctypes.windll.user32.MessageBoxW(0, text, 'FFXI Vana Fitting Room', 0x40)
+
 def main():
+    test = '--test-port' in sys.argv
+    desktop = '--browser' not in sys.argv and '--no-browser' not in sys.argv
     try:
         server = ThreadingHTTPServer((HOST, PORT), Handler)
     except OSError:
-        if '--test-port' in sys.argv: raise
-        try:
-            with urllib.request.urlopen(ORIGIN+'/alive', timeout=2) as response:
-                existing = response.read()
-                if existing not in (b'FFXI-FITTING-ROOM-0.1', b'FFXI-FITTING-ROOM-0.2', b'FFXI-FITTING-ROOM-0.3', b'FFXI-FITTING-ROOM-0.4', b'FFXI-FITTING-ROOM-0.5', VERSION): raise RuntimeError()
-            if existing != VERSION:
-                request = urllib.request.Request(ORIGIN+'/stop', method='POST', headers={'Origin': ORIGIN})
-                urllib.request.urlopen(request, timeout=2).close()
-                time.sleep(0.7)
-                return main()
-            webbrowser.open(ORIGIN)
-            return
-        except Exception:
-            import ctypes
-            ctypes.windll.user32.MessageBoxW(0, 'Port 18761 is in use. ポート18761が使用中です。既存の試着室を終了してから再度開いてください。', 'FFXI 試着室', 0)
-            return
+        if test: raise
+        message('Close any other fitting room first. ほかの試着室を終了してから開いてください。')
+        return 1
+
     def expire():
         while True:
             time.sleep(30)
             if time.monotonic()-last_access > 300:
                 server.shutdown()
                 return
-    threading.Thread(target=expire, daemon=True).start()
-    if '--no-browser' not in sys.argv: webbrowser.open(ORIGIN)
-    try: server.serve_forever(poll_interval=0.3)
-    finally: server.server_close()
+    try:
+        if not desktop:
+            threading.Thread(target=expire, daemon=True).start()
+            if '--browser' in sys.argv: webbrowser.open(ORIGIN)
+            server.serve_forever(poll_interval=0.2)
+            return 0
+        worker = threading.Thread(target=server.serve_forever, args=(0.1,), daemon=True)
+        worker.start()
+        try:
+            window = subprocess.Popen([str(ROOT.parent/'desktop'/'RoomWindow.exe'),
+                                       str(os.getpid()), 'test' if test else 'app'])
+            while worker.is_alive() and window.poll() is None:
+                worker.join(0.15)
+            if not worker.is_alive(): return 0
+            status = window.returncode
+        except OSError:
+            status = 2
+        finally:
+            if worker.is_alive(): server.shutdown()
+        if status and not test:
+            message('Check WebView2 Runtime and the desktop folder. WebView2 ランタイムと desktop フォルダーをご確認ください。')
+        return status
+    finally:
+        server.server_close()
 
-if __name__ == '__main__': main()
+if __name__ == '__main__': sys.exit(main())
