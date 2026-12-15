@@ -2,6 +2,10 @@
 
 # FFXI Vana Fitting Room v1.2.0
 
+[Windows x64 版をダウンロード / Download for Windows](https://github.com/VanaAtelierXI/ffxi-vana-fitting-room/releases/latest)
+
+![試着画面（v1.0.0） / Outfit preview (v1.0.0)](docs/fitting-room.png)
+
 A Japanese and English offline outfit viewer for the Windows version of FINAL FANTASY XI. Unofficial fan project. No Windower, game login, or running game client is required.
 
 ## Windows x64
@@ -72,4 +76,5 @@ Original code by Vana Atelier XI is available under the [MIT License](LICENSE). 
 The MIT grant covers only the original code. It does not grant rights to game content, names, trademarks, artwork or third-party materials. Three.js and Vanalytics retain their MIT notices, and Windower resources retain their BSD terms. See the licenses directory. Game content © SQUARE ENIX.
 
 本プロジェクトの独自コードにはMITライセンスを適用します。著作権表示と許諾文を残すことで、商用利用・改変・再配布が可能です。無保証です。ゲーム関連の著作物、名称、商標、画像、第三者のコードやデータはこの許諾の対象外です。各権利者の条件をご確認ください。
+
 
