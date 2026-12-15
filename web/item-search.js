@@ -16,7 +16,12 @@ export const WEAPON_TYPES=[
 ];
 export const WEAPON_TYPE_NAMES=Object.fromEntries(WEAPON_TYPES);
 export const normalize=text=>String(text).normalize('NFKC').toLowerCase().replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+0x60)).replace(/\s+/g,'');
-export const searchableItems=items.map(item=>({...item,key:normalize(item.name+' '+item.en)}));
+export const searchableItems=[];
+export function installEquipment(extra=[]){
+ searchableItems.length=0;
+ for(const item of [...items,...extra])searchableItems.push({...item,key:normalize(item.name+' '+item.en)});
+}
+installEquipment();
 export function searchItems(query,race,models,slot='',weaponType=''){
  const key=normalize(query);
  return searchableItems

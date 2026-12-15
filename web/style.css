@@ -188,3 +188,30 @@ html[lang=en] .actions{flex-wrap:wrap}
 .va-logo{border-radius:50%;box-shadow:0 0 0 1px #b99c64;flex:none}
 .brand{margin-right:auto}
 @media(max-width:990px){.brand h1{font-size:18px}.brand small{font-size:10px}.top-actions button,#settings-toggle{width:76px;padding:7px 3px}}
+
+#equipment-status{white-space:pre-line;font-size:13px;line-height:1.65;color:#dce8fd;margin:6px 0 10px}
+#equipment-progress{width:100%;accent-color:var(--gold);height:9px}
+#settings-toggle.changed::before{content:"● ";color:#ffda77}
+
+#palette{grid-template-columns:repeat(15,minmax(0,1fr))}
+#palette button:nth-child(13){--tone:#152c66}
+#palette button:nth-child(14){--tone:linear-gradient(135deg,#a06a16,#ffea95,#b67819)}
+#palette button:nth-child(15){--tone:linear-gradient(135deg,#8998ae,#f3f8ff,#929eae)}
+@container (max-width:302px){#equipment #palette{grid-template-columns:repeat(8,1fr)}}
+
+#unresolved{margin-top:10px;font-size:12px}
+#unresolved summary{cursor:pointer;color:#f5d591}
+#unresolved-list{white-space:pre-line;max-height:155px;overflow:auto;line-height:1.8}
+
+.top-actions button,#settings-toggle{white-space:nowrap;min-width:max-content}
+#settings-toggle{width:104px;min-width:max-content;display:inline-flex;align-items:center;justify-content:center;gap:5px}
+#settings-toggle.changed::before{content:"";width:10px;height:10px;border-radius:50%;background:#ffda77;flex:none}
+.variant-row{display:flex;min-width:0}
+.variant-row .result{flex:1;border-radius:6px 0 0 6px}
+.variant-next{font-size:11px;color:var(--gold);padding:0 5px;border-radius:0 6px 6px 0;min-width:30px}
+#closed-room::backdrop{background:#09172e}
+#closed-room{background:var(--royal);color:#fff;border:1px solid var(--gold);border-radius:16px;padding:36px 48px;text-align:center}
+#closed-room h2{margin:16px 0 6px;font-size:21px}
+#closed-room p{font-size:14px;margin:0}
+
+#outfit-file[hidden]{display:none}

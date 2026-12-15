@@ -1,3 +1,4 @@
+import {tone,rankColors} from './color.js';
 import {parseDatFile,parseSkeletonDat} from './parser/DatFile.js';
 import {parseBattlePoseTracks,evaluatePoseMatrices} from './parser/PoseEvaluator.js';
 import {applyOcclusion} from './model-rules.js';
@@ -108,7 +109,7 @@ async function analyzeEquipment(data){
   if(!Number.isFinite(radius)||radius<=0)throw Error('No textured geometry');
   Object.assign(camera,{left:-radius,right:radius,top:radius,bottom:-radius,near:radius*.01,far:radius*8});
   camera.updateProjectionMatrix();
-  const gl=renderer.getContext(), counts=new Uint32Array(12);
+  const gl=renderer.getContext(), counts=new Uint32Array(15);
   let total=0;
   for(const [x,z] of [[0,1],[0,-1],[1,0],[-1,0]]){
    camera.position.set(center.x+x*radius*4,center.y,center.z+z*radius*4);
@@ -123,20 +124,10 @@ async function analyzeEquipment(data){
    }
   }
   if(!total)throw Error('No visible pixels');
-  const ranked=Array.from(counts.keys()).sort((a,b)=>counts[b]-counts[a]);
-  return {tags:ranked.filter((k,i)=>i===0||counts[k]>=total*.12).slice(0,3),total};
+  return {tags:rankColors(counts,total),total};
  }finally{
   scene.remove(group);
   for(const m of group.children){m.geometry.dispose();m.material.dispose();}
   for(const map of textures.values())map.dispose();
  }
 }
-function tone(r,g,b){
- const v=Math.max(r,g,b), d=v-Math.min(r,g,b);
- if(v<46)return 0;
- if(d<v*.17)return v>=185?2:1;
- const hue=((v===r?(g-b)/d:v===g?2+(b-r)/d:4+(r-g)/d)*60+360)%360;
- if(hue>=14&&hue<47&&v<153)return 11;
- return 3+[16,43,70,158,195,256,310,345].filter(x=>hue>=x).length%8;
-}
-

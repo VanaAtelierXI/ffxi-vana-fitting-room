@@ -3,7 +3,8 @@ import {OrbitControls} from './vendor/OrbitControls.js';
 import {models,faces} from './catalog.js';
 import {SKELETON_PATHS} from './parser/SkeletonParser.js';
 import {readDat,checkPath,MAX_FILE} from './safety.js';
-import {searchableItems,searchItems,WEAPON_TYPES,WEAPON_TYPE_NAMES} from './item-search.js';
+import {tables,unpack,collect,resolveEquipment,validSnapshot} from './equipment.js';
+import {installEquipment,searchableItems,searchItems,WEAPON_TYPES,WEAPON_TYPE_NAMES} from './item-search.js';
 import {info,coveredSlots} from './model-rules.js';
 import {getBattleMotionPaths} from './battle-motions.js';
 import {token} from './session.js';
@@ -22,8 +23,13 @@ document.addEventListener('keydown',event=>{
  }
 });
 const translations={
+ "外観未対応の装備":"Unresolved equipment",
+ "試着できる外観が特定できないため、検索結果には含めていません。":"These items are excluded from search because their appearance is unknown.",
+ "装備の色":"Equipment colors",
+ "装備データ管理":"Equipment data",
+ "装備データを更新":"Update equipment",
  "FFXI 試着室": "FFXI Vana Fitting Room",
- "ゲームファイルを変更・外部送信しません。コーデはこのブラウザーに保存します。": "Game files stay on your PC and remain unchanged. Outfits are saved in this browser.",
+ "ゲームファイルを変更・外部送信しません。コーデはこの端末に保存します。": "Game files stay on your PC and remain unchanged. Outfits are saved on this device.",
  "初期設定": "Settings",
  "試着終了": "Exit",
  "ゲームデータ": "Game data",
@@ -34,8 +40,8 @@ const translations={
  "装備カラー解析": "Equipment color scan",
  "接続待ち": "Waiting for connection",
  "一時停止": "Pause",
- "この種族を再解析": "Rescan this race",
- "装備を前後左右から描画します。色検索は解析済みの外観が対象です。自動接続時は結果をこのブラウザーに保存します。DAT更新後は再解析してください。": "Each piece is rendered from four angles. Color filters use scanned models. Automatic connections cache results in this browser. Rescan after DAT updates.",
+ "色を再解析（この種族）": "Rescan colors (this race)",
+ "装備を前後左右から描画します。色検索は解析済みの外観が対象です。自動接続時は結果をこの端末に保存します。FFXI更新後は「装備データを更新」を押してください。": "Each piece is rendered from four angles. Color filters use scanned models. Automatic connections cache results on this device. Use Update equipment after patching FFXI.",
  "キャラクター": "Character",
  "種族": "Race",
  "顔": "Face",
@@ -57,6 +63,9 @@ const translations={
  "主色のみ": "Primary color",
  "色を解除": "Clear",
  "3D色解析 ・ 接続待ち": "3D colors · Waiting",
+ "コーデの移行":"Transfer outfits",
+ "書き出す":"Export",
+ "読み込む":"Import",
  "同名装備をまとめる": "Group variants",
  "種族と装備を組み合わせて、": "Choose a character and gear",
  "自分だけのコーディネートを。": "to create your outfit.",
@@ -72,7 +81,7 @@ const translations={
  "アイコンの色": "Equipment colors",
  "色の条件": "Color matching",
  "解析済みの装備から色を検索します。初期設定で一時停止・再解析できます。": "Only scanned gear is included. Pause or rescan in Settings.",
- "同じ部位の強化段階をまとめます。再クリックで次の装備を試着": "Group upgrades by slot. Click again to cycle through variants.",
+ "同じ部位の強化段階をまとめます。再クリックで外す。×数字で次の装備を試着": "Group upgrades by slot. Click again to unequip. Use the count button to cycle variants.",
  "検索結果": "Results",
  "装備一覧のページ": "Result pages",
  "ヒューム男性": "Hume M",
@@ -101,7 +110,7 @@ const translations={
  "保存済みの外観（名称なし）": "Saved appearance",
  "（一体型装備で非表示）": "Hidden by full-body gear",
  "黒": "Black",
- "灰": "Gray",
+ "灰": "Gray", "紺":"Navy", "金":"Gold", "銀":"Silver",
  "白": "White",
  "赤": "Red",
  "橙": "Orange",
@@ -156,7 +165,7 @@ const translations={
  "このコーデは読み込めませんでした。": "Could not load this outfit.",
  "削除": "Delete",
  "削除できませんでした。": "Could not delete.",
- "保存できませんでした。ブラウザーの保存設定をご確認ください。": "Save failed. Check browser storage settings.",
+ "保存できませんでした。保存領域をご確認ください。": "Save failed. Check browser storage settings.",
  "自動接続できませんでした。": "Automatic connection failed.",
  "読み込み中…": "Loading…",
  "ゲームデータを読み込んでいます…": "Loading game data…",
@@ -240,7 +249,119 @@ function rebuild(keepPage=false){
  setupAnalysis();
  renderResults(keepPage?page:0);
 }
-const tones=['黒','灰','白','赤','橙','黄','緑','水色','青','紫','桃','茶'];
+let catalog=null,updating=false;
+const idCount=list=>new Set(list.map(i=>i.id)).size;
+const requestLocal=async path=>{
+ const response=await fetch('/api/'+path,{headers:{'X-Fitting-Token':token}});
+ if(!response.ok)throw Error('Local data unavailable');
+ return response;
+};
+const readStamp=async()=>(await (await requestLocal('status')).json()).signature;
+function catalogStatus(){
+ const c=catalog, en=english;
+ $('equipment-refresh').disabled=!c||updating;
+ $('equipment-progress').hidden=!updating;
+ if(!c)return;
+ const s=c.saved;
+ const notice=c.failed?(en?'Update failed. Previous data retained.':'更新失敗。前のデータを維持しました。'):
+  updating?(en?'Checking equipment…':'装備を確認中…'):
+  c.manual?(en?'Selected folder · session only':'手動選択・今回のみ'):
+  !s?(en?'Run the first equipment check':'初回の装備確認ができます'):
+  c.stamp!==s.stamp?(en?'Game data changed. Check equipment.':'ゲームデータに変更あり。更新してください。'):
+  (en?'No table changes detected':'確認済み（装備表の変更なし）');
+ settingsButton.classList.toggle('changed',!!(c.failed||(!c.manual&&(!s||c.stamp!==s.stamp))));
+ const lines=[notice,(en?'Registered IDs ':'登録装備 ')+idCount(searchableItems).toLocaleString()];
+ if(s){
+  const date=new Date(s.date).toLocaleString(en?'en-US':'ja-JP');
+  lines.push((en?'Last scan ':'最終確認 ')+date);
+  lines.push(en?'Added '+s.added+' · Estimated '+idCount(s.extra)+' · Unresolved '+s.missing.length:
+    '今回追加 '+s.added+' 件 ／ 推定登録 '+idCount(s.extra)+' 件 ／ 未対応 '+s.missing.length+' 件');
+ }
+ const unresolved=s?.missing||[];
+ $('unresolved').hidden=!unresolved.length;
+ $('unresolved-list').textContent=unresolved.map(i=>i.id+' · '+tr(slotNames[i.slot])+' · '+itemName(i)).join('\n');
+ $('equipment-status').textContent=lines.join('\n');
+}
+function startCatalog(source,state,file){
+ const manual=!!file;
+ const c=catalog={source,manual,file,stamp:state?.signature,saved:null,key:manual?null:'ffxi-equipment-v11:'+state.path};
+ if(!manual)try{
+  for(let race=1;race<=8;race++)localStorage.removeItem('ffxi-3d-colors-v1:'+race+':'+state.path);
+  const s=JSON.parse(localStorage.getItem(c.key));
+  if(validSnapshot(s))c.saved=s;
+ }catch{}
+ installEquipment(c.saved?.extra);
+ if(manual)icons.clear();
+ catalogStatus();
+ rebuild(true);
+}
+async function scanEquipment(c){
+ const records=new Map(),fresh=new Map();
+ const before=c.manual?'':await readStamp();
+ if(!c.manual){
+  c.stamp=before;
+  if(before.split(':').slice(0,6).includes('-'))throw Error('Required tables missing');
+  if(c.saved?.stamp===before){
+   const revisions=await (await requestLocal('revisions')).json();
+   if(before!==await readStamp())throw Error('Update in progress');
+   if(c!==catalog||reader!==c.source)return;
+   const next={...c.saved,revisions,added:0,date:Date.now()};
+   localStorage.setItem(c.key,JSON.stringify(next));
+   stopAnalysis();c.saved=next;lastRace=null;rebuild(true);await load();return;
+  }
+  await readIcons(fresh);
+ }
+ const sizes=[6144,6656,5632];
+ for(let group=0;group<3;group++){
+  const pair=[];
+  for(let j=0;j<2;j++){
+   const index=group*2+j;
+   let raw;
+   if(c.manual){
+    const f=await c.file(tables[index]);
+    if(!f||f.size!==sizes[group]*5120)throw Error('Missing table');
+    raw=await f.arrayBuffer();
+   }else raw=await (await requestLocal('table/'+index)).arrayBuffer();
+   if(c!==catalog)throw Error('Source changed');
+   pair.push(unpack(new Uint8Array(raw),group,c.manual,j===0?fresh:null));
+   $('equipment-progress').value=index+1;
+   await new Promise(r=>setTimeout(r,0));
+  }
+  const rows=collect(group,...pair);
+  if(rows.size<1000)throw Error('Incomplete table');
+  for(const [id,row] of rows)records.set(id,row);
+ }
+ if(fresh.size<records.size*.9)throw Error('Incomplete icon data');
+ const {extra,missing}=resolveEquipment(records,fresh);
+ const revisions=c.manual?{}:await (await requestLocal('revisions')).json();
+ if(!c.manual&&before!==await readStamp())throw Error('Update in progress');
+ if(c!==catalog||reader!==c.source)return;
+ const previous=new Set(c.saved?.extra.map(i=>i.id));
+ const added=idCount(extra.filter(i=>!previous.has(i.id)));
+ const next={extra,missing,revisions,stamp:before,date:Date.now(),added};
+ if(!validSnapshot(next))throw Error('Invalid catalog');
+ // One atomic write before replacing the live view. Never touch saved outfits.
+ if(c.key)localStorage.setItem(c.key,JSON.stringify(next));
+ stopAnalysis();
+ c.saved=next;lastRace=null;
+ installEquipment(extra);
+ icons.clear();
+ for(const [k,v] of fresh)icons.set(k,v);
+ rebuild(true);
+ await load();
+}
+$('equipment-refresh').onclick=async()=>{
+ if(!catalog||updating||reader!==catalog.source)return;
+ const c=catalog;
+ updating=true;c.failed=false;
+ $('equipment-progress').value=0;
+ catalogStatus();
+ try{await scanEquipment(c);}
+ catch(e){c.failed=true;console.warn('Equipment check',e);}
+ finally{updating=false;catalogStatus();}
+};
+
+const tones=['黒','灰','白','赤','橙','黄','緑','水色','青','紫','桃','茶','紺','金','銀'];
 const icons=new Map(), wanted=new Set();
 let page=0;
 let analysis=null, paused=false;
@@ -249,7 +370,7 @@ const modelTags=i=>analysis?.colors.get(modelPath(i));
 function saveAnalysis(a){
  if(!a||!a.dirty||!a.key)return;
  try{
-  localStorage.setItem(a.key,JSON.stringify([...a.colors]));
+  localStorage.setItem(a.key,JSON.stringify([...a.colors].map(([p,t])=>[p,t,a.revisions[p]||null])));
   a.dirty=0;a.storageError=false;
  }catch{a.storageError=true;}
 }
@@ -265,7 +386,7 @@ function showProgress(a){
  if(a!==analysis)return;
  const count=a.colors.size, total=a.paths.size;
  const status=a.error|| (paused?tr('一時停止'):a.done?tr('解析完了'):tr('解析中'));
- const text=tr('3D色')+status+' '+count+' / '+total+ (a.empty?tr(' ・ 色データなし ')+a.empty:'')+(a.failed?tr(' ・ 失敗 ')+a.failed:'')+
+ const text=tr('3D色')+status+' '+count+' / '+total+' ('+Math.floor(100*count/(total||1))+'%)'+ (a.empty?tr(' ・ 色データなし ')+a.empty:'')+(a.failed?tr(' ・ 失敗 ')+a.failed:'')+
   (a.storageError?tr(' ・ 保存不可'):!a.key?tr(' ・ 今回のみ'):'');
  $('icon-status').textContent=text;
  $('scan-info').textContent=tr(raceNames[+a.race-1])+' ・ '+text;
@@ -312,6 +433,11 @@ async function runAnalysis(a){
    if(!init.ready)throw Error('worker');
   }
   while(a===analysis&&!paused&&a.pending.size){
+   if(document.hidden||updating||a.colors.size%8===7){
+    await new Promise(resolve=>setTimeout(resolve,document.hidden?500:updating?150:16));
+    if(a!==analysis||paused)break;
+    if(document.hidden||updating)continue;
+   }
    const path=a.pending.values().next().value;
    a.pending.delete(path);
    try{
@@ -328,11 +454,11 @@ async function runAnalysis(a){
     a.failed++;
     if(++a.consecutive>=10||['timeout','worker','WebGL context lost'].includes(e.message))throw e;
    }
-   if(a.dirty>=40)saveAnalysis(a);
+   if(a.dirty>=100)saveAnalysis(a);
    if(performance.now()-a.updated>1200){
     a.updated=performance.now();showProgress(a);
     if(wanted.size)renderResults(page);
-    else for(const b of $('results').children)updateColorTitle(b);
+    else for(const b of $('results').querySelectorAll('.result'))updateColorTitle(b);
    }
   }
   a.done=!a.pending.size;
@@ -354,14 +480,15 @@ function setupAnalysis(force=false){
  if(!force&&analysis?.reader===reader&&analysis.race===race)return;
  stopAnalysis();
  const paths=new Set(searchableItems.map(i=>modelPath(i,race)).filter(Boolean));
- const key=reader.cacheSource?'ffxi-3d-colors-v1:'+race+':'+reader.cacheSource:null;
+ const revisions=catalog?.saved?.revisions||{};
+ const key=reader.cacheSource?'ffxi-3d-colors-v2:'+race+':'+reader.cacheSource:null;
  const colors=new Map();
  if(key&&!force)try{
-  for(const [path,tags] of JSON.parse(localStorage.getItem(key)||'[]')){
-   if(paths.has(path)&&Array.isArray(tags)&&tags.length<=3&&tags.every(k=>Number.isInteger(k)&&tr(tones[k])))colors.set(path,tags);
+  for(const [path,tags,revision] of JSON.parse(localStorage.getItem(key)||'[]')){
+   if(revision===(revisions[path]||null)&&paths.has(path)&&Array.isArray(tags)&&tags.length<=3&&tags.every(k=>Number.isInteger(k)&&tr(tones[k])))colors.set(path,tags);
   }
  }catch{}
- const a=analysis={reader,race,key,paths,colors,pending:new Set([...paths].filter(p=>!colors.has(p))),
+ const a=analysis={reader,race,key,paths,colors,revisions,pending:new Set([...paths].filter(p=>!colors.has(p))),
   empty:[...colors.values()].filter(t=>!t.length).length,failed:0,consecutive:0,updated:0,dirty:force?1:0};
  saveAnalysis(a);showProgress(a);
  setTimeout(()=>{if(a===analysis)runAnalysis(a);},200);
@@ -440,25 +567,22 @@ function renderPages(total){
  add('›',tr('次のページ'),current+1);
  add('›|',tr('最終ページ'),total);
 }
-async function initIcons(){
- try{
-  const res=await fetch('/api/icons',{headers:{'X-Fitting-Token':token}});
-  if(!res.ok)throw Error();
-  const data=new Uint8Array(await res.arrayBuffer());
-  const ids=new Set(searchableItems.map(i=>i.id));
-  for(let i=0;i+2050<=data.length;i+=2050){
-   const id=data[i]+256*data[i+1];
-   if(!ids.has(id))continue;
-   const bytes=data.subarray(i+2,i+2050);
-   icons.set(id,{bytes,});
-  }
-  if(!icons.size)throw Error();
- }catch{
-  console.warn('装備アイコンを読み込めませんでした');
+async function readIcons(target){
+ const data=new Uint8Array(await (await requestLocal('icons')).arrayBuffer());
+ if(!data.length||data.length%2050)throw Error('Icon data unavailable');
+ for(let i=0;i<data.length;i+=2050){
+  target.set(data[i]+256*data[i+1],{bytes:data.subarray(i+2,i+2050)});
  }
- renderResults(page);
 }
-initIcons();
+async function initIcons(c,initial=c.saved){
+ const temp=new Map();
+ try{
+  await readIcons(temp);
+  if(c!==catalog||c.saved!==initial)return;
+  for(const [id,icon] of temp)icons.set(id,icon);
+  renderResults(page);
+ }catch{console.warn('No icons');}
+}
 const groupNames=$('group-names');
 const groupKey='ffxi-fitting-group-names-v1';
 try{groupNames.checked=localStorage.getItem(groupKey)==='1';}catch{}
@@ -516,12 +640,24 @@ function renderResults(requested=0){
   button.append(label);
   button.title=`${itemName(item)} · ${tr(slotNames[item.slot])}${wlabel}`;
   if(item.appearanceHint)button.title+=english?' / Estimated appearance':'  /  外観推定：'+item.appearanceHint;
+  const applyItem=choice=>{
+   selected.slots[item.slot]=choice?.model??(item.slot>=7?'':'0');
+   selected.items[item.slot]=choice?.id??null;
+   rebuild(true);load();
+  };
+  button.onclick=()=>applyItem(index>=0?null:item);
+  if(index>=0)button.title+=english?' · Click to unequip':' · もう一度押すと外す';
   if(variants.length>1){
-   const badge=document.createElement('small');
+   const group=document.createElement('div'),badge=document.createElement('button');
+   group.className='variant-row';
+   badge.type='button';badge.className='variant-next';
    badge.textContent='×'+variants.length;
-   button.append(badge);
-   button.title+='\n'+variants.map(v=>itemName(v)).join(' / ')+(english?'\nTry on → ':'\nクリックで試着 → ')+itemName(next);
-  }
+   badge.title=(english?'Try on next: ':'次を試着 → ')+itemName(next);
+   badge.setAttribute('aria-label',badge.title);
+   badge.onclick=()=>applyItem(next);
+   button.title+='\n'+variants.map(v=>itemName(v)).join(' / ');
+   group.append(button,badge);list.append(group);
+  }else list.append(button);
   button.setAttribute('aria-label',button.title);
   if(icon){
    const canvas=document.createElement('canvas');
@@ -532,7 +668,7 @@ function renderResults(requested=0){
   }
   button.dataset.model=modelPath(item);
   updateColorTitle(button);
-  button.onclick=()=>{selected.slots[next.slot]=next.model;selected.items[next.slot]=next.id;rebuild(true);load();};list.append(button);
+
  }
  list.scrollTop=scroll;
 }
@@ -581,6 +717,37 @@ function loadPresets(){
 function savePresets(list){
  localStorage.setItem(PRESETS_KEY,JSON.stringify(list.slice(0,MAX_PRESETS)));
 }
+$('export-presets').onclick=()=>{
+ const outfits=loadPresets(), result=$('transfer-result');
+ if(!outfits.length){result.textContent=tr('まだ保存されたコーデはありません。');return;}
+ const link=document.createElement('a');
+ link.href=URL.createObjectURL(new Blob([JSON.stringify({format:'vana-outfits-1',outfits})],{type:'application/json'}));
+ link.download='Vana-Outfits.json';
+ link.click();
+ setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+};
+$('import-presets').onclick=()=>$('outfit-file').click();
+$('outfit-file').onchange=async event=>{
+ const file=event.target.files[0],result=$('transfer-result');
+ event.target.value='';
+ if(!file)return;
+ try{
+  if(file.size>131072)throw Error();
+  const data=JSON.parse(await file.text());
+  if(data.format!=='vana-outfits-1'||!Array.isArray(data.outfits)||data.outfits.length>MAX_PRESETS)throw Error();
+  const list=loadPresets(),before=list.length;
+  for(const entry of data.outfits){
+   const outfit=validateSaved(entry.data);
+   if(!outfit||typeof entry.name!=='string'||!entry.name.trim()||entry.name.length>256)throw Error();
+   outfit.items=Object.fromEntries(Object.keys(slotNames).map(k=>[k,Number.isInteger(outfit.items[k])?outfit.items[k]:null]));
+   if(!list.some(x=>x.name===entry.name&&JSON.stringify(validateSaved(x.data))===JSON.stringify(outfit)))
+    list.push({id:crypto.randomUUID(),name:entry.name,data:outfit});
+  }
+  if(list.length>MAX_PRESETS){result.textContent=english?'Limit of 10 exceeded. Nothing imported.':'10件を超えるため読み込みませんでした。';return;}
+  savePresets(list);renderPresets();
+  result.textContent=english?'Imported: '+(list.length-before):(list.length-before)+'件を追加しました。';
+ }catch{result.textContent=english?'Import failed. Check the file.':'読み込めませんでした。ファイルをご確認ください。';}
+};
 function autoPresetName(list){
  const raceLabel=tr(raceNames[+selected.race-1])||tr('コーデ');
  const pickSlot=[3,7,2].find(s=>selected.items?.[s]!=null);
@@ -640,7 +807,7 @@ $('save').onclick=()=>{
    savePresets(list);$('preset-name').value=name;renderPresets();
    say((english?`Outfit saved.`:`コーデ「${name}」を保存しました（${list.length}/${MAX_PRESETS}件）。`));
   }
- }catch{say(tr('保存できませんでした。ブラウザーの保存設定をご確認ください。'));}
+ }catch{say(tr('保存できませんでした。保存領域をご確認ください。'));}
 };
 renderPresets();
 async function autoConnect(){
@@ -655,7 +822,8 @@ async function autoConnect(){
    if(!r.ok)throw Error(`読み込めません：${path}`);
    const data=await r.arrayBuffer();if(data.byteLength>MAX_FILE)throw Error('DATが大きすぎます');return data;
   };
-  $('directory').textContent=(english?`Connected (read only)`:`自動接続済み：${state.path}（読み取りのみ）`);reader.cacheSource=state.path;lastRace=null;setupAnalysis();renderResults(page);await load();
+  $('directory').textContent=(english?`Connected (read only)`:`自動接続済み：${state.path}（読み取りのみ）`);reader.cacheSource=state.path;lastRace=null;
+  startCatalog(reader,state);initIcons(catalog);await load();
  }catch(e){say(e.message);$('directory').textContent=tr('自動接続できませんでした。');}
 }
 $('connect').onclick=async()=>{
@@ -663,7 +831,12 @@ $('connect').onclick=async()=>{
   if(!window.showDirectoryPicker)throw Error(tr('このブラウザーでは下の「別の方法」をお使いください。'));
   const root=await window.showDirectoryPicker({mode:'read'});
   await root.getDirectoryHandle('ROM');
-  reader=path=>readDat(root,path);$('directory').textContent=(english?`Folder selected (read only)`:`選択中：${root.name}（読み取りのみ）`);lastRace=null;setupAnalysis();renderResults(page);load();
+  reader=path=>readDat(root,path);$('directory').textContent=(english?`Folder selected (read only)`:`選択中：${root.name}（読み取りのみ）`);lastRace=null;
+  startCatalog(reader,null,async path=>{
+   const [rom,folder,name]=path.split('/');
+   const dir=await (await root.getDirectoryHandle(rom)).getDirectoryHandle(folder);
+   return (await dir.getFileHandle(name)).getFile();
+  });load();
  }catch(e){if(e.name!=='AbortError')say(`フォルダーを開けませんでした。${e.message}\n下の「別の方法でフォルダーを選択」も利用できます。`);}
 };
 $('fallback').onchange=()=>{
@@ -678,7 +851,7 @@ $('fallback').onchange=()=>{
   if(!f)throw Error(`見つかりません：${path}`);
   if(f.size>MAX_FILE)throw Error('DATが大きすぎます');return f.arrayBuffer();
  };
- $('directory').textContent=(english?`Folder selected (read only)`:`選択中：${files[0].webkitRelativePath.split('/')[0]}（読み取りのみ）`);lastRace=null;setupAnalysis();renderResults(page);load();
+ $('directory').textContent=(english?`Folder selected (read only)`:`選択中：${files[0].webkitRelativePath.split('/')[0]}（読み取りのみ）`);lastRace=null;startCatalog(reader,null,path=>map.get(path.toUpperCase()));load();
 };
 const viewport=$('viewport');
 let renderer,scene,camera,controls;
@@ -787,7 +960,7 @@ $('language').onclick=()=>{
  Array.from($('palette').children).forEach((b,k)=>{b.title=tr(tones[k]);b.setAttribute('aria-label',b.title);});
  if(reader)$('directory').textContent=english?'Connected (read only)':'接続済み（読み取りのみ）';
  else $('directory').textContent=tr('自動接続できませんでした。');
- if(analysis)showProgress(analysis);
+ catalogStatus();if(analysis)showProgress(analysis);
  rebuild(true);renderPresets();
  if(reader)load();else say(tr('自動接続できませんでした。'));
 };
@@ -796,10 +969,20 @@ autoConnect();
 // Only loopback health requests: keep the static server alive while the page is open.
 const heartbeat=setInterval(()=>fetch('./alive',{cache:'no-store'}).catch(()=>{}),30000);
 $('stop').onclick=async()=>{
+ const panel=document.createElement('dialog'),heading=document.createElement('h2'),hint=document.createElement('p');
+ panel.id='closed-room';panel.setAttribute('aria-labelledby','exit-title');heading.id='exit-title';
+ heading.textContent=english?'Closing…':'終了しています…';
+ panel.oncancel=e=>e.preventDefault();
+ panel.append(document.querySelector('.va-logo').cloneNode(),heading,hint);
+ document.body.append(panel);panel.showModal();
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
+ let ok=false;
+ try{ok=(await fetch('./stop',{method:'POST',signal:controller.signal})).ok;}catch{}finally{clearTimeout(timer);}
  stopAnalysis();clearInterval(heartbeat);
  ++generation;activeWorker?.cancel();clearModel();reader=null;$('fallback').value='';renderer?.setAnimationLoop(null);
- try{await fetch('./stop',{method:'POST'});}catch{}
- document.querySelectorAll('button,select,input').forEach(e=>e.disabled=true);say(tr('試着室を終了しました。このタブを閉じてください。'));
+ document.title=heading.textContent=ok?(english?'Fitting room closed':'試着室を終了しました'):(english?'Shutdown could not be confirmed':'終了を確認できませんでした');
+ hint.textContent=english?'You can close this tab.':'このタブを閉じてください。';
+
 };
 
 
