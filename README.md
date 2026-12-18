@@ -1,89 +1,123 @@
-![Vana Atelier XI](docs/banner.png)
+# FFXI Vana Fitting Room
 
-# FFXI Vana Fitting Room v1.3.0
+**Try on FINAL FANTASY XI gear in 3D before you go looking for it in Vana’diel.** Pick a race, mix pieces from different sets, and save up to ten outfits on your PC. You can leave the game closed. No login or Windower required.
 
-A Japanese and English offline outfit viewer for the Windows version of FINAL FANTASY XI. Unofficial fan project. No Windower, game login, or running game client is required.
+[**Download for Windows x64**](https://github.com/VanaAtelierXI/ffxi-vana-fitting-room/releases/latest) · [First launch](#first-launch) · [Find gear by color](#find-gear-by-color) · [Troubleshooting](#troubleshooting)
 
-[Windows x64 版をダウンロード / Download for Windows](https://github.com/VanaAtelierXI/ffxi-vana-fitting-room/releases/latest)
+![English view of a Mithra wearing the Aurore set, with the outfit on the left, pink search results in the middle and a 3D preview on the right](docs/aurore-en.png)
 
-![試着画面（v1.0.0） / Outfit preview (v1.0.0)](docs/fitting-room.png)
+*The Aurore set on a Mithra. The **Pink** filter is on, so the results show the matching pieces the app has scanned so far.*
 
-装備名を右クリックして検索色を補正できます。ウィンドウのサイズと位置は次回も復元されます。
+## First launch
 
-Right-click an item to correct its colors. Window size and position are remembered.
+You need **64-bit Windows**, an installed copy of **FINAL FANTASY XI for Windows**, and the Microsoft Edge WebView2 Runtime with WebGL2 support. The app is unofficial and the executable is unsigned. The English interface has been tested with a Japanese FFXI installation on Windows 11. Other game installations are unverified.
 
-## Windows x64
+1. Open the [latest release](https://github.com/VanaAtelierXI/ffxi-vana-fitting-room/releases/latest). Under **Assets**, choose the file ending in **Windows-x64.zip**. The source archives are for developers.
+2. Extract the whole ZIP into a new folder. Keep the files together and run `FFXIVanaFittingRoom.exe`.
+3. If the interface opens in Japanese, click **English** in the top bar.
+4. The app looks for FFXI automatically. If it cannot find the game, open **Settings → Choose FFXI folder**. Select the folder that **contains** `ROM`, one level above it.
+5. Choose **Settings → Update equipment** on first use and after each FFXI patch. A yellow dot on **Settings** means the app needs your attention. Open it to see the equipment status.
 
-1. Download the Windows ZIP from Releases and extract the entire folder.
-2. Launch FFXIVanaFittingRoom.exe. Keep all extracted files together. The app opens in a dedicated WebView2 window.
-3. Use English or 日本語 in the header. If auto-detection fails, open Settings and choose the FFXI folder containing ROM.
-4. Pick a race and search by Japanese or English name. Click an equipped item again to remove it. Use the × count to cycle grouped variants. Drag to rotate and scroll to zoom. Exit closes the local server.
+## Try your first outfit
 
-Requires an installed copy of FFXI and Microsoft Edge WebView2 Runtime with WebGL2. Tested on Windows 11 with Edge and a Japanese game installation. Other installations are unverified. The executable is unsigned. Color scanning runs in the background. Some appearances are estimated and may differ from the game.
+Want to see whether the Aurore Beret works with the Doublet? Here’s how to recreate the look above.
 
-The local server listens on 127.0.0.1:18761. Game files are read locally. Outfits and color results are stored in the dedicated WebView2 profile. Removing this profile deletes them. No game DATs, textures or character saves are included.
+1. Under **Character**, choose **Mithra** and **Standing**. Choose your race first because changing it clears the current gear.
+2. In **Find gear**, type `Aurore`. Leave the color filters off for now. You can search by English or Japanese name while the color scan runs.
+3. Click **Aurore Doublet**, then **Aurore Beret**. Click the beret again to take it off. The rest of the outfit stays in place.
+4. Add the Gloves, Brais and Gaiters. Drag to rotate, scroll to zoom, or right-drag to pan. **Fit view** brings the whole character back into frame.
+5. Under **Saved outfits**, enter a name and click **Save outfit**. Click a saved name to load it. **Use a different name to keep a second version.** Reusing a name updates that outfit.
 
+Turn on **Group variants** to keep upgrades together. Click the **×2** or **×3** count beside an item to cycle through its variants. Click the item name to equip or remove the displayed piece.
 
-## 日本語
+## Find gear by color
 
-Windows版FFXIをインストール済みのPCで使う非公式の3D試着ツールです。Windowerやゲームの起動は不要です。
+Looking for white gloves to go with a pink doublet? Clear the name field, choose **Hands** under **Slot**, then click the white swatch. Try a pair directly from the results.
 
-1. Releases の Windows 版ZIPをすべて展開し、FFXIVanaFittingRoom.exe を起動します。EXEだけを移動しないでください。
-2. ヘッダーで言語を変更できます。自動接続できない場合は「初期設定」でROMを含むFFXIフォルダーを指定します。
-3. 装備名・部位・色から検索してクリックで試着します。もう一度押すと外れます。同名装備は右端の「×数字」で切り替えます。初回の色解析中は解析済みの装備だけが色検索に表示されます。
-4. 終了時は「試着終了」またはウィンドウ右上の「×」を押します。
+The app renders each piece from four angles and estimates its colors from the 3D appearance. **The first scan runs in the background for each race.** Results fill in as the scan progresses. If a piece seems to be missing, click **Clear** beside the color menu and search by name.
 
-Windows 11・Edge・日本語版FFXIで確認しています。EXEは未署名です。一部の外観は推定です。ゲームファイルへの書き込みや外部送信は行いません。コーデと解析結果はアプリ専用の領域に保存されます。専用ウィンドウには Microsoft Edge WebView2 ランタイムが必要です。
+| With Blue and White selected | What you’ll see |
+| --- | --- |
+| **All selected colors** | Pieces that include both blue and white |
+| **Any selected color** | Pieces that include blue, white, or both |
+| **Primary color** | Pieces whose main color is blue or white |
 
+The ten filters group gray with black, gold with yellow, silver with white, and cyan and navy with blue.
 
-## 旧版のコーデを移す / Transfer saved outfits
+### Change how an item is classified
 
-1. 試着室をすべて閉じ、v1.3.0 の Browser.cmd を起動します。旧版を使ったブラウザーと同じプロファイルで開いてください。別のブラウザーが開いたら、旧版を使ったブラウザーで http://127.0.0.1:18761/ を開きます。
-2. 「初期設定 → コーデの移行 → 書き出す」で Vana-Outfits.json を保存し、「試着終了」を押します。
-3. FFXIVanaFittingRoom.exe を起動し、「初期設定 → 読み込む」で保存したファイルを選びます。保存枠は合計10件までです。旧版の保存内容は残ります。色解析と装備データの更新は専用ウィンドウでやり直してください。
+Suppose a coat shows up under **White**, but you’d look for it under **Blue**. You can change its search colors without changing how the coat looks.
 
-Close all instances. Run Browser.cmd and use your old browser profile at http://127.0.0.1:18761/. Choose Settings → Transfer outfits → Export, then Exit. Start the EXE and use Settings → Import to load Vana-Outfits.json. Up to ten outfits total. The original browser data stays intact. Equipment and color caches are rebuilt separately.
+1. **Right-click the item name** in the results, or focus it and press **Shift+F10**.
+2. Select **Blue** alone and click **Save**. The coat disappears from white results. Click **Clear**, then choose **Blue** to find it again.
+3. For a blue coat with white trim, select **Blue** first and **White** second. The first color you select becomes the primary color.
 
-## 装備データを更新 / Update equipment
+![Color editor for the Aurore Doublet with Pink selected first and Black selected second](docs/manual-colors-en.png)
 
-初回とFFXI更新後に「初期設定 → 装備データを更新」を押してください。自動接続時は起動時に装備表とファイル対応表のサイズ・更新日時を確認し、初回と変更時にボタンに印を付けます。更新結果はアプリ内に保存します。手動でフォルダーを選択した場合は、そのセッションだけ有効です。ファイル選択方式では更新後に選択し直してください。
+*Here, Pink is primary and Black is secondary. The two matching appearances are Aurore Doublet and Aurore Doublet +1.*
 
-同じ部位、日英の強化前名称、アイコン参照と画像が一致し、既存の外観を一つに絞れた場合に限って推定登録します。同じ名前・外観の重複は追加しません。未対応一覧には以前からある装備も含まれます。新しいモデルや形式にはツールの更新が必要な場合があります。
+A pencil marks edited results. A correction applies across races to every item sharing the same slot and model ID. It survives rescans. Right-click the item and choose **Use automatic colors** to undo it.
 
-色は3D描画を4方向から解析した推定です。灰は黒、金は黄、銀は白、水色と紺は青にまとめ、10色で検索できます。
+## Save, back up and update
 
-Use Settings → Update equipment on first use and after each FFXI patch. With automatic detection, the app checks file timestamps and sizes at startup and marks Settings when a scan is due. Results are cached in the app. Manually chosen folders are session-only. Reselect files after a patch.
+| What you want to do | Where to go |
+| --- | --- |
+| Back up or restore outfits | **Settings → Transfer outfits → Export** or **Import** using `Vana-Outfits.json` |
+| Review, reset or transfer color corrections | **Settings → Manage manual colors** using `Vana-Colors.json` |
+| Pause a scan or start over for one race | **Settings → Equipment color scan** |
+| Install a newer release | Close the app, extract the new Windows ZIP into a fresh folder and launch the new EXE under the same Windows account. |
 
-Only matching upgrade families with the same slot, Japanese and English base names, identical icon reference and pixels, and a single known model are added as estimates. Duplicate looks are skipped. Unresolved equipment may include older items. New models or formats may require an app update.
+Use **Exit** or close the window when you’re done. The app remembers the window size, position and maximized state.
 
-Colors are estimated from four views. Ten filters group gray with black, gold with yellow, silver with white, and cyan and navy with blue. 
+<details>
+<summary>Moving outfits from the original browser version</summary>
 
-## Source and credits
+1. Close all instances and run `Browser.cmd` from the new Windows download.
+2. Open `http://127.0.0.1:18761/` in the browser profile you used for your old outfits.
+3. Choose **Settings → Transfer outfits → Export**, save `Vana-Outfits.json`, then choose **Exit**.
+4. Launch `FFXIVanaFittingRoom.exe` and use **Settings → Transfer outfits → Import**. You can keep ten outfits in total. The original browser data stays intact. Equipment and color scans run separately in the desktop app.
 
-Download [Microsoft.Web.WebView2 1.0.2903.40](https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/1.0.2903.40/microsoft.web.webview2.1.0.2903.40.nupkg) and run .\BuildDesktop.ps1 -Package path-to-downloaded.nupkg in PowerShell to create the desktop folder. Run launcher.pyw with Python 3.12 on Windows, or use Start.vbs with the Python launcher installed. To build the Windows launcher, run the following in the source directory.
+</details>
 
-    python -m pip install pyinstaller==6.20.0
-    python -m PyInstaller --onefile --windowed --icon VA.ico --name FFXIVanaFittingRoom launcher.pyw
+## Troubleshooting
 
-Place the executable beside desktop, Browser.cmd, web, allowed-dats.json and licenses. Include the matching Python license when distributing the executable.
+**The window won’t open.** Check that the whole archive was extracted, including the `desktop` and `web` folders. Check that WebView2 Runtime is installed and close any other instance of the fitting room.
 
-See licenses for Three.js, Vanalytics and Windower resource notices. FINAL FANTASY XI and related game content belong to their respective rights holders. This project is not affiliated with or endorsed by Square Enix. No support or update schedule is planned.
+**A new item is missing after a game update.** Run **Update equipment** and check **Unresolved equipment**. If you selected the game folder manually, select it again after patching. Manual folder access lasts for the current session. The app can infer some upgrades from matching names, slots and icons when only one known appearance fits. New models or formats may require an app update.
 
-非公式の個人制作ツールです。継続的な更新・サポートの予定はありません。
+**Gear looks different in the game.** The preview uses static poses. Some appearances and colors are estimates. Headgear can hide hair, and full-body gear can hide other slots. Try switching between **Standing** and **Battle stance** to inspect weapons.
 
+## Privacy and local storage
 
+The viewer reads game files on your PC. It does not modify them or upload them. The app serves its interface locally at `127.0.0.1:18761` and stops the server on exit. No game DATs, textures or character saves are bundled.
 
-## License / ライセンス
+The desktop app stores outfits, color corrections and scan results in its dedicated WebView2 profile. Removing that profile deletes the saved data. Export your outfits and corrections before clearing it.
 
-Original code by Vana Atelier XI is available under the [MIT License](LICENSE). You may use, modify and redistribute it, including commercially, provided you retain the required notices. No warranty is provided.
+<details>
+<summary>Build from source on Windows</summary>
 
-The MIT grant covers only the original code. It does not grant rights to game content, names, trademarks, artwork or third-party materials. Three.js and Vanalytics retain their MIT notices, and Windower resources retain their BSD terms. See the licenses directory. Game content © SQUARE ENIX.
+Download [Microsoft.Web.WebView2 1.0.2903.40](https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/1.0.2903.40/microsoft.web.webview2.1.0.2903.40.nupkg). From the source directory, run the following in PowerShell with Python 3.12 installed. Adjust the package path if needed.
 
-本プロジェクトの独自コードにはMITライセンスを適用します。著作権表示と許諾文を残すことで、商用利用・改変・再配布が可能です。無保証です。ゲーム関連の著作物、名称、商標、画像、第三者のコードやデータはこの許諾の対象外です。各権利者の条件をご確認ください。
+```powershell
+.\BuildDesktop.ps1 -Package .\microsoft.web.webview2.1.0.2903.40.nupkg
+python launcher.pyw
+```
 
+To build the Windows launcher, run these commands after closing the viewer.
 
-## 手動の色補正 / Manual colors
+```powershell
+python -m pip install pyinstaller==6.20.0
+python -m PyInstaller --onefile --windowed --icon VA.ico --name FFXIVanaFittingRoom launcher.pyw
+```
 
-装備名を右クリックし、主色から順に色を選択して保存します。同じ部位・外観IDの装備に全種族で適用され、再解析しても維持されます。初期設定の「手動補正の管理」から一覧、解除、JSONの書き出しと読み込みができます。
+Place the executable beside `desktop`, `Browser.cmd`, `web`, `allowed-dats.json` and `licenses`. Include the matching Python license when distributing the executable.
 
-Right-click a search result and select the primary color first. Corrections apply to every race and item sharing the same slot and model ID. Use Settings → Manage manual colors to edit, reset, export or import overrides. Rescanning preserves these choices.
+</details>
+
+## Credits and license
+
+Vana Atelier XI is an unofficial fan project, unaffiliated with Square Enix. No support or update schedule is planned.
+
+Original code is available under the [MIT License](LICENSE). Keep the required notices when using, modifying or redistributing it. No warranty is provided. The license covers only original code. Game content, names, trademarks, artwork and third-party materials remain subject to their respective rights. See [third-party notices](licenses/) for Three.js, Vanalytics, Windower resources and WebView2.
+
+FINAL FANTASY XI and related game content © SQUARE ENIX.
