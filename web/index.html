@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>FFXI Vana Fitting Room</title><link rel="icon" href="./va.png"><link rel="stylesheet" href="./style.css"></head>
-<body><header><img class="va-logo" alt="" src="./va.png" width="44" height="44"><div class="brand"><div class="brand-line"><h1>FFXI Vana Fitting Room</h1><span class="eyebrow">v1.2.1</span></div><small>ゲームファイルを変更・外部送信しません。コーデはこの端末に保存します。</small></div><div class="top-actions"><button type="button" id="language" lang="en">English</button><button type="button" id="settings-toggle" aria-controls="game-data" aria-expanded="false">初期設定</button><button type="button" id="stop">試着終了</button></div><section id="game-data" hidden><h2>ゲームデータ</h2><p id="directory">このPCのFF11に自動接続しています…</p><button id="connect">FF11フォルダーを選択</button><p>通常の選択で拒否された場合は下の方法を使えます。</p><label class="filelabel">ファイル選択で開く<input id="fallback" type="file" webkitdirectory multiple></label><hr><h2>装備データ管理</h2>
+<body><header><img class="va-logo" alt="" src="./va.png" width="44" height="44"><div class="brand"><div class="brand-line"><h1>FFXI Vana Fitting Room</h1><span class="eyebrow">v1.3.0</span></div><small>ゲームファイルを変更・外部送信しません。コーデはこの端末に保存します。</small></div><div class="top-actions"><button type="button" id="language" lang="en">English</button><button type="button" id="settings-toggle" aria-controls="game-data" aria-expanded="false">初期設定</button><button type="button" id="stop">試着終了</button></div><section id="game-data" hidden><h2>ゲームデータ</h2><p id="directory">このPCのFF11に自動接続しています…</p><button id="connect">FF11フォルダーを選択</button><p>通常の選択で拒否された場合は下の方法を使えます。</p><label class="filelabel">ファイル選択で開く<input id="fallback" type="file" webkitdirectory multiple></label><hr><h2>装備データ管理</h2>
 <p id="equipment-status" role="status"></p>
 <progress id="equipment-progress" hidden max="6" value="0"></progress>
 <div class="actions"><button id="equipment-refresh" disabled>装備データを更新</button></div>
@@ -10,18 +10,30 @@
 <hr><h2>装備カラー解析</h2>
 <p id="scan-info">接続待ち</p><progress id="scan-progress" value="0" max="1"></progress>
 <div class="actions"><button id="scan-pause" disabled>一時停止</button><button id="scan-reset" disabled>色を再解析（この種族）</button></div>
-<p>装備を前後左右から描画します。色検索は解析済みの外観が対象です。自動接続時は結果をこの端末に保存します。FFXI更新後は「装備データを更新」を押してください。</p><hr><h2>コーデの移行</h2>
+<p>装備を前後左右から描画します。色検索は解析済みの外観が対象です。自動接続時は結果をこの端末に保存します。FFXI更新後は「装備データを更新」を押してください。</p><div class="actions"><button id="manage-colors">手動補正の管理</button></div><hr><h2>コーデの移行</h2>
 <div class="actions"><button id="export-presets">書き出す</button><button id="import-presets">読み込む</button></div>
 <input type="file" id="outfit-file" accept=".json" hidden><p id="transfer-result" role="status"></p></section></header>
 <main><aside>
 
 <section><h2>キャラクター</h2><label class="inline-select"><span>種族</span><select id="race"></select></label><label class="inline-select"><span>顔</span><select id="face"></select></label><label class="inline-select"><span>ポーズ</span><select id="pose"><option value="battle">抜刀構え（静止）</option><option value="stand">立ちポーズ（静止）</option></select></label></section>
 <section><h2>コーディネート</h2><div id="slots"></div></section>
-<section><h2>保存済みコーデ（最大10件）</h2><input id="preset-name" aria-label="コーデ名" type="text" placeholder="例：暗黒・両手鎌コーデ" maxlength="40" autocomplete="off"><div class="actions preset-actions"><button id="save" type="button">今のコーデを保存</button><button id="reset" type="button">標準に戻す</button></div><p id="preset-count" role="status"></p><div id="preset-list" aria-label="保存済みコーデ一覧"></div></section></aside><aside class="finder"><section id="equipment"><h2>装備を探す</h2><label for="search">日本語・英語の装備名</label><input id="search" type="search" placeholder="例：ノーブル、FUコート、コリブリサイズ" autocomplete="off"><label>部位<select id="search-slot"><option value="">すべての部位</option></select></label><label>武器種別<select id="search-weapon"><option value="">すべての武器種</option></select></label><div id="palette" aria-label="装備の色"></div>
+<section><h2>保存済みコーデ（最大10件）</h2><input id="preset-name" aria-label="コーデ名" type="text" placeholder="例：暗黒・両手鎌コーデ" maxlength="40" autocomplete="off"><div class="actions preset-actions"><button id="save" type="button">今のコーデを保存</button><button id="reset" type="button">標準に戻す</button></div><p id="preset-count" role="status"></p><div id="preset-list" aria-label="保存済みコーデ一覧"></div></section></aside><aside class="finder"><section id="equipment"><h2>装備を探す<small class="color-hint">右クリックで色を補正</small></h2><label for="search">日本語・英語の装備名</label><input id="search" type="search" placeholder="例：ノーブル、FUコート、コリブリサイズ" autocomplete="off"><label>部位<select id="search-slot"><option value="">すべての部位</option></select></label><label>武器種別<select id="search-weapon"><option value="">すべての武器種</option></select></label><div id="palette" aria-label="装備の色"></div>
 <div class="filterline"><select id="match" aria-label="色の条件"><option>すべて含む</option><option>いずれかを含む</option><option>主色のみ</option></select><button id="reset-colors">色を解除</button></div>
 <small id="icon-status" title="解析済みの装備から色を検索します。初期設定で一時停止・再解析できます。">3D色解析 ・ 接続待ち</small>
 <div class="group-line"><label title="同じ部位の強化段階をまとめます。再クリックで外す。×数字で次の装備を試着"><input type="checkbox" id="group-names">同名装備をまとめる</label><p id="result-count" role="status"></p></div><div id="results" aria-label="検索結果"></div>
 <nav id="pages" aria-label="装備一覧のページ" hidden></nav></section></aside>
 <article><div id="viewport"><div id="placeholder">種族と装備を組み合わせて、<br>自分だけのコーディネートを。</div></div><div class="viewbar"><span>ドラッグ：回転 ／ ホイール：拡大 ／ 右ドラッグ：移動</span><div class="viewbar-actions"><button id="toggle-pose" type="button">立ちポーズに切替</button><button id="fit" type="button">全身を表示</button></div></div><p id="status" role="status" aria-live="polite">ゲームフォルダーを選択すると表示します。</p><p class="note">静止ポーズ表示です。頭装備による髪・顔の隠蔽、一体型装備の部位抑制、武器に応じた抜刀構えに対応しています。</p></article></main>
+<dialog class="colors-panel" id="color-manager" aria-labelledby="color-heading">
+<h2 id="color-heading">手動補正の管理</h2>
+<p id="color-count"></p><div id="color-list"></div>
+<p id="color-feedback" role="status"></p>
+<input type="file" id="color-file" accept=".json" hidden>
+<div class="actions"><button id="color-export">書き出す</button><button id="color-import">読み込む</button><button id="color-clear">すべて解除</button><button id="color-close">閉じる</button></div>
+</dialog>
+<dialog class="colors-panel" id="color-dialog" aria-labelledby="color-title">
+<h2 id="color-title"></h2><p id="color-group"></p><p id="color-auto"></p>
+<div id="color-choices"></div><p id="color-selection" aria-live="polite"></p>
+<div class="actions"><button id="color-auto-reset">自動判定に戻す</button><button id="color-cancel">キャンセル</button><button id="color-save">保存</button></div>
+</dialog>
 <script type="module" src="./app.js"></script></body></html>
 
