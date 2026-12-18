@@ -1,16 +1,16 @@
 ![Vana Atelier XI](docs/banner.png)
 
-# FFXI Vana Fitting Room v1.2.1
+# FFXI Vana Fitting Room v1.3.0
+
+A Japanese and English offline outfit viewer for the Windows version of FINAL FANTASY XI. Unofficial fan project. No Windower, game login, or running game client is required.
 
 [Windows x64 版をダウンロード / Download for Windows](https://github.com/VanaAtelierXI/ffxi-vana-fitting-room/releases/latest)
 
 ![試着画面（v1.0.0） / Outfit preview (v1.0.0)](docs/fitting-room.png)
 
-A Japanese and English offline outfit viewer for the Windows version of FINAL FANTASY XI. Unofficial fan project. No Windower, game login, or running game client is required.
+装備名を右クリックして検索色を補正できます。ウィンドウのサイズと位置は次回も復元されます。
 
-v1.2.1 ではウィンドウの位置・サイズ・最大化状態を記憶します。初回は最大化で開きます。
-
-The app now remembers its window position, size and maximized state.
+Right-click an item to correct its colors. Window size and position are remembered.
 
 ## Windows x64
 
@@ -38,7 +38,7 @@ Windows 11・Edge・日本語版FFXIで確認しています。EXEは未署名�
 
 ## 旧版のコーデを移す / Transfer saved outfits
 
-1. 試着室をすべて閉じ、v1.2.1 の Browser.cmd を起動します。旧版を使ったブラウザーと同じプロファイルで開いてください。別のブラウザーが開いたら、旧版を使ったブラウザーで http://127.0.0.1:18761/ を開きます。
+1. 試着室をすべて閉じ、v1.3.0 の Browser.cmd を起動します。旧版を使ったブラウザーと同じプロファイルで開いてください。別のブラウザーが開いたら、旧版を使ったブラウザーで http://127.0.0.1:18761/ を開きます。
 2. 「初期設定 → コーデの移行 → 書き出す」で Vana-Outfits.json を保存し、「試着終了」を押します。
 3. FFXIVanaFittingRoom.exe を起動し、「初期設定 → 読み込む」で保存したファイルを選びます。保存枠は合計10件までです。旧版の保存内容は残ります。色解析と装備データの更新は専用ウィンドウでやり直してください。
 
@@ -50,13 +50,13 @@ Close all instances. Run Browser.cmd and use your old browser profile at http://
 
 同じ部位、日英の強化前名称、アイコン参照と画像が一致し、既存の外観を一つに絞れた場合に限って推定登録します。同じ名前・外観の重複は追加しません。未対応一覧には以前からある装備も含まれます。新しいモデルや形式にはツールの更新が必要な場合があります。
 
-色は3D描画を4方向から解析した推定です。紺・金・銀は見た目による分類で、材質の判定ではありません。旧版の色データは再解析します。
+色は3D描画を4方向から解析した推定です。灰は黒、金は黄、銀は白、水色と紺は青にまとめ、10色で検索できます。
 
 Use Settings → Update equipment on first use and after each FFXI patch. With automatic detection, the app checks file timestamps and sizes at startup and marks Settings when a scan is due. Results are cached in the app. Manually chosen folders are session-only. Reselect files after a patch.
 
 Only matching upgrade families with the same slot, Japanese and English base names, identical icon reference and pixels, and a single known model are added as estimates. Duplicate looks are skipped. Unresolved equipment may include older items. New models or formats may require an app update.
 
-Colors are estimated from four views. Navy, gold and silver describe appearance only. Existing colors are rescanned. 
+Colors are estimated from four views. Ten filters group gray with black, gold with yellow, silver with white, and cyan and navy with blue. 
 
 ## Source and credits
 
@@ -82,3 +82,8 @@ The MIT grant covers only the original code. It does not grant rights to game co
 本プロジェクトの独自コードにはMITライセンスを適用します。著作権表示と許諾文を残すことで、商用利用・改変・再配布が可能です。無保証です。ゲーム関連の著作物、名称、商標、画像、第三者のコードやデータはこの許諾の対象外です。各権利者の条件をご確認ください。
 
 
+## 手動の色補正 / Manual colors
+
+装備名を右クリックし、主色から順に色を選択して保存します。同じ部位・外観IDの装備に全種族で適用され、再解析しても維持されます。初期設定の「手動補正の管理」から一覧、解除、JSONの書き出しと読み込みができます。
+
+Right-click a search result and select the primary color first. Corrections apply to every race and item sharing the same slot and model ID. Use Settings → Manage manual colors to edit, reset, export or import overrides. Rescanning preserves these choices.

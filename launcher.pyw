@@ -8,7 +8,7 @@ from urllib.parse import urlsplit, unquote
 ROOT = Path(sys.executable if getattr(sys,'frozen',False) else __file__).resolve().parent / 'web'
 HOST, PORT = '127.0.0.1', (18847 if '--test-port' in sys.argv else 18761)
 ORIGIN = f'http://{HOST}:{PORT}'
-VERSION = b'FFXI-FITTING-ROOM-1.2.1'
+VERSION = b'FFXI-FITTING-ROOM-1.3.0'
 TOKEN = secrets.token_urlsafe(32)
 ALLOWED_DATS = frozenset(json.loads((ROOT.parent / 'allowed-dats.json').read_text(encoding='utf-8')))
 MAX_DAT_BYTES = 16 * 1024 * 1024
