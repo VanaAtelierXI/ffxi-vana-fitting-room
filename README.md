@@ -18,6 +18,12 @@ You need **64-bit Windows**, an installed copy of **FINAL FANTASY XI for Windows
 4. The app looks for FFXI automatically. If it cannot find the game, open **Settings → Choose FFXI folder**. Select the folder that **contains** `ROM`, one level above it.
 5. Choose **Settings → Update equipment** on first use and after each FFXI patch. A yellow dot on **Settings** means the app needs your attention. Open it to see the equipment status.
 
+## Choose a theme
+
+Click a circle just left of the language button. **Blue** is the default. **White** keeps the blue header and character panel and puts your character against gray. **Black** uses a dark background with gold accents. A gold ring marks your choice.
+
+You can also use **Settings → Theme**. The app remembers your choice on this PC.
+
 ## Try your first outfit
 
 Want to see whether the Aurore Beret works with the Doublet? Here’s how to recreate the look above.
