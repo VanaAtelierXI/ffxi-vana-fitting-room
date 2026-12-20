@@ -23,7 +23,28 @@ document.addEventListener('keydown',event=>{
   settingsButton.focus();
  }
 });
+const themePicker=document.getElementById('theme');
+const themeDots=document.querySelectorAll('#theme-dots button');
+for(const dot of themeDots)dot.onclick=()=>{
+ themePicker.value=dot.value;
+ themePicker.dispatchEvent(new Event('change'));
+};
+function applyTheme(value){
+ const theme=['blue','white','black'].includes(value)?value:'blue';
+ themePicker.value=theme;
+ for(const dot of themeDots)dot.setAttribute('aria-pressed',String(dot.value===theme));
+ document.documentElement.dataset.theme=theme;
+}
+let savedTheme;
+try{savedTheme=localStorage.getItem('fitting-theme');}catch{}
+applyTheme(savedTheme);
+themePicker.addEventListener('change',()=>{
+ applyTheme(themePicker.value);
+ try{localStorage.setItem('fitting-theme',themePicker.value);}catch{}
+});
+
 const translations={
+ "テーマ":"Theme",
  "手動補正の管理":"Manage manual colors", "右クリックで色を補正":"Right-click to edit colors",
  "すべて解除":"Reset all", "自動判定に戻す":"Use automatic colors", "キャンセル":"Cancel", "保存":"Save",
  "外観未対応の装備":"Unresolved equipment",

@@ -234,3 +234,65 @@ html[lang=en] .actions{flex-wrap:wrap}
 #color-list strong{min-width:24%;text-align:right;font-weight:500}
 #color-file[hidden]{display:none}
 .colors-panel button:disabled{opacity:.45;cursor:default}
+
+.theme-row{display:flex;align-items:center;gap:16px;margin:0}
+.theme-row select{flex:1;width:auto;margin:0}
+:root[data-theme=white]{
+ color-scheme:light;background:#f4f3ef;color:#242528;
+ --pale:#50545b;--edge:#ccc8bc;--gold:#805b20;
+ scrollbar-color:#aaa69e #f4f2ee;
+}
+[data-theme=white] :is(header,main>aside:first-child,.colors-panel){
+ color-scheme:dark;color:#edf3ff;--pale:#b9cdeb;--edge:#395580;--gold:#ebcc88;
+ scrollbar-color:#476691 #132548;
+}
+[data-theme=white] #viewport{
+ background:radial-gradient(ellipse at 50% 44%,#bcbcbc,#a6a6a6 38%,#888 73%,#757575);
+}
+:root[data-theme=black]{
+ color-scheme:dark;background:#101012;color:#f5f3ef;
+ --royal:linear-gradient(112deg,#252526,#101011);--button:linear-gradient(#232326,#151516);
+ --pale:#c2c1bf;--edge:#484747;--gold:#e8c580;
+ scrollbar-color:#626262 #151516;
+}
+[data-theme=black] #viewport{
+ background:radial-gradient(ellipse at 50% 44%,#292929,#171717 38%,#090909 73%,#000);
+}
+[data-theme=black] #game-data{background:#19191b;border-color:#71634c}
+[data-theme=black] .brand h1{color:#f5f3ef;text-shadow:none}
+[data-theme=black] :is(#settings-toggle,#save,#connect,#color-save,#color-close){
+ background:var(--button);border-color:#b79b65;color:#ffe8b5;
+}
+[data-theme=black] :is(#stop,.preset-del){background:#232326;border-color:#ab7772}
+[data-theme=black] #equipment-status{color:var(--pale)}
+[data-theme=white] main>:not(aside:first-child){
+ --panel:#fafaf9;--card:#fff;--field:#f4f2ee;--ink:#242528;--heading:#735328;--selected:#f7e8c8;
+}
+[data-theme=black]{
+ --panel:#19191b;--card:#232326;--field:#151516;--ink:#f5f3ef;--heading:#ffe8b5;--selected:#463923;
+}
+@scope (:is([data-theme=black],[data-theme=white] main>:not(aside:first-child))){
+ :scope.finder,.finder{background:var(--panel)}
+ section h2{color:var(--heading)}
+ select,input[type=search],input[type=text],button,#palette button,#results .result,#language{
+  background:var(--card);color:var(--ink);border-color:var(--edge);
+ }
+ select,input[type=search],input[type=text]{background:var(--field)}
+ input::placeholder,.inline-select span,#slots label>span:first-child{color:var(--pale);border-color:var(--edge)}
+ #results .result[aria-pressed=true],#palette button[aria-pressed=true],#pages button[aria-current],#color-choices button[aria-pressed=true]{
+  background:var(--selected);color:var(--heading);border-color:#c79b49;
+ }
+ button:hover:not(:disabled),#results .result:hover,#palette button:hover{
+  color:var(--heading);background:var(--selected);border-color:#c79b49;
+ }
+}
+
+#theme-dots{display:flex;align-items:center;gap:5px;margin-right:8px}
+#theme-dots button{display:grid;place-items:center;width:32px;height:32px;padding:0;border:2px solid transparent;border-radius:50%;background:transparent;box-shadow:none}
+#theme-dots button::before{content:"";width:20px;height:20px;border:1px solid #ffffff80;border-radius:50%;background:#3876d1}
+#theme-dots button[value=white]::before{background:#fff}
+#theme-dots button[value=black]::before{background:#101010}
+#theme-dots button:hover{border-color:#ffffff80}
+#theme-dots button[aria-pressed=true]{border-color:#f4ce7a}
+#theme-dots button:focus-visible{outline:2px solid white;outline-offset:1px}
+@media(max-width:990px){#theme-dots{gap:1px;margin-right:0}#theme-dots button{width:28px;height:28px}}
