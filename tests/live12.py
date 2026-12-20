@@ -9,7 +9,7 @@ proc=subprocess.Popen(program+['--no-browser','--test-port'],creationflags=subpr
 try:
  for _ in range(50):
   try:
-   assert urllib.request.urlopen(url+'/alive').read().endswith(b'1.3.0');break
+   assert urllib.request.urlopen(url+'/alive').read().endswith(b'1.3.1');break
   except OSError:time.sleep(.25)
  else:raise RuntimeError('startup failed')
  with sync_playwright() as pw:
