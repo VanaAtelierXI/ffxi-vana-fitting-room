@@ -1,3 +1,4 @@
+import {wings} from './wings.js';
 import {tone,rankColors} from './color.js';
 import {parseDatFile,parseSkeletonDat} from './parser/DatFile.js';
 import {parseBattlePoseTracks,evaluatePoseMatrices} from './parser/PoseEvaluator.js';
@@ -41,11 +42,12 @@ self.onmessage=async({data})=>{
   }
 
   let vertices=0,pixels=0;
-  const parts=data.parts.map(({path,buffer})=>{
+  const parts=data.parts.map(({path,buffer,wingRace})=>{
    bytes+=buffer.byteLength;
    if(bytes>64*1024*1024) throw Error('読み込み容量が上限を超えました');
    preflight(buffer);
    const parsed=parseDatFile(buffer,matrices);
+   if(wingRace)wings(buffer,parsed,skeleton,matrices,wingRace);
    for(const m of parsed.meshes){
     vertices+=m.vertices.length/3;
     if(vertices>300000 || !m.vertices.every(Number.isFinite)) throw Error('頂点データが範囲外です');

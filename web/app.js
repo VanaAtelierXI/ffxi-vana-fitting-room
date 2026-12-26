@@ -1,3 +1,4 @@
+let lastWings=false;
 import {manualColors} from './manual-colors.js';
 import * as THREE from './vendor/three.module.js';
 import {OrbitControls} from './vendor/OrbitControls.js';
@@ -922,7 +923,7 @@ function clearModel(){if(group){scene.remove(group);dispose(group);group=null;}v
 function fit(){
  if(!group)return;
  const box=new THREE.Box3().setFromObject(group),center=box.getCenter(new THREE.Vector3()),size=box.getSize(new THREE.Vector3());
- const d=Math.max(size.y,size.x/camera.aspect,size.z)*1.7;
+ const d=Math.max(size.y,size.x/camera.aspect,size.z)*(viewport.dataset.wings==="true"?1.87:1.7);
  controls.target.copy(center);camera.position.copy(center).add(new THREE.Vector3(d*0.18,d*0.06,d));camera.near=Math.max(d/1000,0.001);camera.far=Math.max(d*30,100);camera.updateProjectionMatrix();controls.update();
 }
 $('fit').onclick=fit;
@@ -966,7 +967,7 @@ async function load(){
    if(entry.slot===3)try{bodyMeta=info(buffer);}catch{}
    if(entry.slot===7)try{mainMeta=info(buffer);}catch{}
    if(entry.slot===8)try{subMeta=info(buffer);}catch{}
-   parts.push({path:entry.path,buffer});
+   parts.push({path:entry.path,buffer,wingRace:entry.slot===3&&Number(selected.slots[3])===384?Number(thisRace):0});
   }
   if(id!==generation)return;
   const motions=[];
@@ -987,10 +988,13 @@ async function load(){
     const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(mesh.vertices,3));geo.setAttribute('uv',new THREE.BufferAttribute(mesh.uvs,2));
     const tex=part.textures[mesh.materialIndex];let texture=null;
     if(tex){texture=new THREE.DataTexture(new Uint8Array(tex.rgba),tex.width,tex.height,THREE.RGBAFormat);texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.magFilter=THREE.LinearFilter;texture.minFilter=THREE.LinearMipmapLinearFilter;texture.generateMipmaps=true;texture.needsUpdate=true;}
-    next.add(new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:texture,color:tex?0xffffff:0x999999,side:THREE.DoubleSide,alphaTest:0.06})));
+    next.add(new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:texture,color:tex?0xffffff:0x999999,side:THREE.DoubleSide,alphaTest:0.06,transparent:!!mesh.wing,depthWrite:!mesh.wing})));
    }
   }catch(e){dispose(next);throw e;}
-  group=next;scene.add(group);if(lastRace!==thisRace){fit();lastRace=thisRace;}
+  group=next;scene.add(group);
+  const hasWings=result.parts.some(p=>p.meshes.some(m=>m.wing));
+  viewport.dataset.wings=String(hasWings);
+  if(lastRace!==thisRace||lastWings!==hasWings||(hasWings&&viewport.dataset.pose!==thisPose)){fit();lastRace=thisRace;lastWings=hasWings;}
   $('placeholder').style.display='none';
   const notes=[];
   if(covered.size)notes.push((english?`${covered.size} hidden slots`:`一体型で${covered.size}部位を自動非表示`));
