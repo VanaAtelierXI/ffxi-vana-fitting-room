@@ -1,0 +1,4 @@
+web/models/gearnet.onnx
+Base model: DINOv2 with registers, ViT-S/14 (Meta AI, facebookresearch/dinov2), Apache License 2.0.
+Modified: fine-tuned for FFXI equipment recognition, with added attention and classification layers. Weights stored as int8.
+See Apache-2.0-LICENSE.txt. This notice covers the base model only and grants no rights to FINAL FANTASY XI content.
