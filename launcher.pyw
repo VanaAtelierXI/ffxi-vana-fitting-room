@@ -8,7 +8,7 @@ from urllib.parse import urlsplit, unquote
 ROOT = Path(sys.executable if getattr(sys,'frozen',False) else __file__).resolve().parent / 'web'
 HOST, PORT = '127.0.0.1', (18847 if '--test-port' in sys.argv else 18761)
 ORIGIN = f'http://{HOST}:{PORT}'
-VERSION = b'FFXI-FITTING-ROOM-1.3.2'
+VERSION = b'FFXI-FITTING-ROOM-1.4.0'
 TOKEN = secrets.token_urlsafe(32)
 ALLOWED_DATS = frozenset(json.loads((ROOT.parent / 'allowed-dats.json').read_text(encoding='utf-8')))
 MAX_DAT_BYTES = 16 * 1024 * 1024
@@ -114,11 +114,11 @@ def equipment_icons():
         raise FileNotFoundError()
     return result
 
-CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'"
+CSP = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'"
 # Snapshot allowlist: never turn an arbitrary URL into a filesystem path.
 FILES = {}
 for file in ROOT.rglob('*'):
-    if file.is_file() and file.suffix in ('.html', '.js', '.css', '.png'):
+    if file.is_file() and file.suffix in ('.html', '.js', '.mjs', '.css', '.png', '.wasm', '.onnx'):
         resolved = file.resolve()
         if resolved.is_relative_to(ROOT.resolve()):
             FILES['/' + file.relative_to(ROOT).as_posix()] = resolved
@@ -177,7 +177,15 @@ class Handler(BaseHTTPRequestHandler):
         file = FILES.get(route)
         if not file: return self.reply(404)
         last_access = time.monotonic()
-        mime = {'.png':'image/png','.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8'}[file.suffix]
+        mime = {
+            '.png': 'image/png',
+            '.html': 'text/html; charset=utf-8',
+            '.js': 'text/javascript; charset=utf-8',
+            '.mjs': 'text/javascript; charset=utf-8',
+            '.css': 'text/css; charset=utf-8',
+            '.wasm': 'application/wasm',
+            '.onnx': 'application/octet-stream',
+        }[file.suffix]
         self.reply(200, file.read_bytes(), mime)
     def do_POST(self):
         if not self.valid() or self.headers.get('Origin') != ORIGIN: return self.reply(403)

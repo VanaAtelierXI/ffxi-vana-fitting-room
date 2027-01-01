@@ -8,6 +8,18 @@
 
 *The Aurore set on a Mithra. The **Pink** filter is on, so the results show the matching pieces the app has scanned so far.*
 
+## Match gear from a screenshot · v1.4.0 beta
+
+Spotted an outfit you want to try? **Start with a front-facing screenshot showing the whole character, from head to toe.** A clear view of both hands and feet helps.
+
+1. Click **Match gear** and open an image or paste it with Ctrl+V.
+2. Choose the race and direction. Align the markers with the top of the head and the soles of the feet.
+3. Click **Find matches**. Review suggestions for the head, body, hands, legs and feet. Pick an alternative if needed, then click **Try checked slots**. A second angle can help with hidden details.
+
+Sorry if the AI guesses wrong! Small accessories, gloves and hidden pieces can be tricky. Look-alike items may share a model, and new appearances require a model update. The percentages are model estimates. The screenshot is processed on your PC without being uploaded. The Windows ZIP includes the trained model, so no Python setup or training is needed.
+
+The model is a modified DINOv2 ViT-S/14 with registers, fine-tuned on synthetic outfit renders. See the [model notice](licenses/DINOv2-NOTICE.txt), [Apache 2.0 license](licenses/Apache-2.0-LICENSE.txt) and [ONNX Runtime license](licenses/ONNXRuntime-MIT.txt).
+
 ## First launch
 
 You need **64-bit Windows**, an installed copy of **FINAL FANTASY XI for Windows**, and the Microsoft Edge WebView2 Runtime with WebGL2 support. The app is unofficial and the executable is unsigned. The English interface has been tested with a Japanese FFXI installation on Windows 11. Other game installations are unverified.
