@@ -1,5 +1,7 @@
 # FFXI Vana Fitting Room
 
+**Building from source?** Download [Vana-Atelier-XI-v1.4.0-Source.zip](https://github.com/VanaAtelierXI/ffxi-vana-fitting-room/releases/download/v1.4.0/Vana-Atelier-XI-v1.4.0-Source.zip) for the complete source with the model. For a Git checkout or GitHub’s automatic source archives, copy `web/models/gearnet.onnx` from that ZIP to the same location before using Match gear.
+
 **Try on FINAL FANTASY XI gear in 3D before you go looking for it in Vana’diel.** Pick a race, mix pieces from different sets, and save up to ten outfits on your PC. You can leave the game closed. No login or Windower required.
 
 [**Download for Windows x64**](https://github.com/VanaAtelierXI/ffxi-vana-fitting-room/releases/latest) · [First launch](#first-launch) · [Find gear by color](#find-gear-by-color) · [Troubleshooting](#troubleshooting)
