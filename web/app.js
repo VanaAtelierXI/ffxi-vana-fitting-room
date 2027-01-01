@@ -1,4 +1,7 @@
-let lastWings=false;
+import {photoMatch} from './photo-match.js';
+import {drawDat} from './draw-dat.js';
+import {addFX} from './pulse.js';
+import {studio} from './studio.js';
 import {manualColors} from './manual-colors.js';
 import * as THREE from './vendor/three.module.js';
 import {OrbitControls} from './vendor/OrbitControls.js';
@@ -44,7 +47,15 @@ themePicker.addEventListener('change',()=>{
  try{localStorage.setItem('fitting-theme',themePicker.value);}catch{}
 });
 
+const fxMode=$('fx-mode');
+let updates=[];
+try{fxMode.value=localStorage.getItem('room-fx')||(matchMedia('(prefers-reduced-motion: reduce)').matches?'still':'motion');}catch{}
+fxMode.onchange=()=>{
+ try{localStorage.setItem('room-fx',fxMode.value);}catch{}
+ load();
+};
 const translations={
+ "装備エフェクト":"Equipment effects","アニメーション":"Animated","静止":"Static","非表示":"Off",
  "テーマ":"Theme",
  "手動補正の管理":"Manage manual colors", "右クリックで色を補正":"Right-click to edit colors",
  "すべて解除":"Reset all", "自動判定に戻す":"Use automatic colors", "キャンセル":"Cancel", "保存":"Save",
@@ -469,7 +480,7 @@ async function runAnalysis(a){
    const init=await askColorWorker(a,'skeleton',skeleton);
    if(!init.ready)throw Error('worker');
   }
-  while(a===analysis&&!paused&&a.pending.size){
+  while(a===analysis&&!paused&&!matching&&a.pending.size){
    if(document.hidden||updating||a.colors.size%8===7){
     await new Promise(resolve=>setTimeout(resolve,document.hidden?500:updating?150:16));
     if(a!==analysis||paused)break;
@@ -908,21 +919,25 @@ $('fallback').onchange=()=>{
  $('directory').textContent=(english?`Folder selected (read only)`:`選択中：${files[0].webkitRelativePath.split('/')[0]}（読み取りのみ）`);lastRace=null;startCatalog(reader,null,path=>map.get(path.toUpperCase()));load();
 };
 const viewport=$('viewport');
-let renderer,scene,camera,controls;
+let renderer,scene,camera,controls,updateShadow,lastWings=false;
 try{
  renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));viewport.append(renderer.domElement);
  scene=new THREE.Scene();renderer.setClearColor(0,0);
  camera=new THREE.PerspectiveCamera(40,1,0.01,1000);camera.position.set(0,1.1,5);
  controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;
  new ResizeObserver(()=>{renderer.setSize(viewport.clientWidth,viewport.clientHeight);camera.aspect=viewport.clientWidth/viewport.clientHeight;camera.updateProjectionMatrix();}).observe(viewport);
- renderer.setAnimationLoop(()=>{controls.update();renderer.render(scene,camera);});
+ renderer.setAnimationLoop(time=>{controls.update();if(updates.length&&fxMode.value==="motion")for(const tick of updates)tick(time*.001);renderer.render(scene,camera);updateShadow?.();});
  renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();say(tr('3D描画が停止しました。ページを開き直してください。'));});
 }catch(e){say(`3D表示を初期化できません：${e.message}`);}
-function dispose(g){if(!g)return;g.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.map?.dispose();o.material.dispose();}});}
-function clearModel(){if(group){scene.remove(group);dispose(group);group=null;}viewport.dataset.meshes='0';viewport.dataset.vertices='0';}
+if(controls)updateShadow=studio(viewport,renderer,()=>renderer.render(scene,camera),()=>english,camera);
+function dispose(g){if(!g)return;g.traverse(o=>{if(o.isMesh||o.isPoints||o.isLine){o.geometry.dispose();o.material.map?.dispose();o.material.dispose();}});}
+function clearModel(){updates=[];if(group){scene.remove(group);dispose(group);group=null;}viewport.dataset.meshes='0';viewport.dataset.vertices='0';}
 function fit(){
  if(!group)return;
- const box=new THREE.Box3().setFromObject(group),center=box.getCenter(new THREE.Vector3()),size=box.getSize(new THREE.Vector3());
+ group.updateMatrixWorld(true);
+ const box=new THREE.Box3();
+ for(const child of group.children)if(!child.userData.emitter)box.expandByObject(child);
+ const center=box.getCenter(new THREE.Vector3()),size=box.getSize(new THREE.Vector3());
  const d=Math.max(size.y,size.x/camera.aspect,size.z)*(viewport.dataset.wings==="true"?1.87:1.7);
  controls.target.copy(center);camera.position.copy(center).add(new THREE.Vector3(d*0.18,d*0.06,d));camera.near=Math.max(d/1000,0.001);camera.far=Math.max(d*30,100);camera.updateProjectionMatrix();controls.update();
 }
@@ -967,7 +982,7 @@ async function load(){
    if(entry.slot===3)try{bodyMeta=info(buffer);}catch{}
    if(entry.slot===7)try{mainMeta=info(buffer);}catch{}
    if(entry.slot===8)try{subMeta=info(buffer);}catch{}
-   parts.push({path:entry.path,buffer,wingRace:entry.slot===3&&Number(selected.slots[3])===384?Number(thisRace):0});
+   parts.push({path:entry.path,buffer,slot:entry.slot,model:Number(selected.slots[entry.slot]),race:Number(thisRace),wingRace:entry.slot===3&&Number(selected.slots[3])===384?Number(thisRace):0});
   }
   if(id!==generation)return;
   const motions=[];
@@ -984,19 +999,37 @@ async function load(){
   if(id!==generation)return;
   const next=new THREE.Group();next.rotation.set(Math.PI,Math.PI/2,0);
   try{
+   const ticks=[];
    for(const part of result.parts) for(const mesh of part.meshes){
+    if(mesh.wing&&fxMode.value==='off')continue;
     const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(mesh.vertices,3));geo.setAttribute('uv',new THREE.BufferAttribute(mesh.uvs,2));
     const tex=part.textures[mesh.materialIndex];let texture=null;
     if(tex){texture=new THREE.DataTexture(new Uint8Array(tex.rgba),tex.width,tex.height,THREE.RGBAFormat);texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.magFilter=THREE.LinearFilter;texture.minFilter=THREE.LinearMipmapLinearFilter;texture.generateMipmaps=true;texture.needsUpdate=true;}
-    next.add(new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:texture,color:tex?0xffffff:0x999999,side:THREE.DoubleSide,alphaTest:0.06,transparent:!!mesh.wing,depthWrite:!mesh.wing})));
+    const obj=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:texture,color:tex?0xffffff:0x999999,side:THREE.DoubleSide,alphaTest:0.06,transparent:!!mesh.wing,depthWrite:!mesh.wing}));
+    next.add(obj);
+    if(mesh.gyve)ticks.push(t=>obj.material.opacity=.79+.16*Math.sin(t*2.4));
    }
+   if(fxMode.value!=='off'){
+    for(const part of result.parts)if(part.fx){
+     if(part.fx.kind==='dat')drawDat(next,part,ticks,camera,fxMode.value==='still');
+     else addFX(next,part,ticks);
+    }
+    for(const tick of ticks)tick(.45);
+   }
+   updates=ticks;
+   viewport.dataset.effects=String(ticks.length);
+   
   }catch(e){dispose(next);throw e;}
   group=next;scene.add(group);
-  const hasWings=result.parts.some(p=>p.meshes.some(m=>m.wing));
+  const hasWings=fxMode.value!=="off"&&result.parts.some(p=>p.meshes.some(m=>m.wing));
   viewport.dataset.wings=String(hasWings);
   if(lastRace!==thisRace||lastWings!==hasWings||(hasWings&&viewport.dataset.pose!==thisPose)){fit();lastRace=thisRace;lastWings=hasWings;}
   $('placeholder').style.display='none';
   const notes=[];
+  const datCount=result.parts.reduce((n,p)=>n+(p.fx?.emitters?.length||0),0);
+  viewport.dataset.datEmitters=String(datCount);
+  if(fxMode.value!=='off'&&datCount)notes.push(english?'DAT effects (partial)':'DATエフェクト・一部再現');
+  if(fxMode.value!=='off'&&result.parts.some(p=>p.fx?.fallback))notes.push(english?'Approximate effect':'簡易エフェクト');
   if(covered.size)notes.push((english?`${covered.size} hidden slots`:`一体型で${covered.size}部位を自動非表示`));
   if(result.occluded)notes.push((english?`${result.occluded} hidden meshes`:`重なり${result.occluded}メッシュを隠蔽`));
   const suffix=notes.length?`（${notes.join('・')}）`:'';
@@ -1047,3 +1080,15 @@ $('stop').onclick=async()=>{
 
 
 
+
+ 
+let matching=false;
+if(controls)photoMatch({
+ state:()=>({pause:v=>{matching=v;if(!v)runAnalysis(analysis)},reader,english,race:selected.race,revisions:catalog?.saved?.revisions||{},items:orderedItems(english),raceNames:raceNames.map(tr),slotNames:Object.values(slotNames).map(tr),itemName}),
+ apply(race,picks){
+  if(selected.race!==race)selected={race,face:0,pose:'stand',slots:{},items:{}};
+  selected.pose='stand';
+  for(const i of picks){selected.slots[i.slot]=i.model;selected.items[i.slot]=i.id;}
+  lastRace=null;rebuild();load();
+ }
+});
